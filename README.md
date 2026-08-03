@@ -1,7 +1,7 @@
 # reflex
 
-`reflex` implements Model Predictive Path Integral (MPPI) control using
-JAX and Equinox. The main features of `reflex` include:
+reflex implements Model Predictive Path Integral (MPPI) control using
+JAX and Equinox. The main features of reflex include:
 
 - MPPI control via `solve`, for deterministic dynamics models
 - `batch_solve`, for stochastic or ensemble dynamics models
@@ -11,7 +11,7 @@ JAX and Equinox. The main features of `reflex` include:
 
 ## Installation
 
-`reflex` can be installed using pip or uv,
+reflex can be installed using pip or uv,
 
 ```bash
 # pip installation
@@ -96,4 +96,4 @@ pp. 1603-1622, 2018.
 
 ## License
 
-`reflex` is released under the MIT license.
+reflex is released under the MIT license.
