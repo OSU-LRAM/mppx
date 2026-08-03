@@ -26,23 +26,59 @@ uv add git+ssh://git@github.com/OSU-LRAM/reflex.git
 
 ## Usage
 
+See the following example for usage with learned dynamics models (e.g.,
+neural ODEs).
+
 ```python
+import diffrax
+import equinox as eqx
+import jax
 import jax.numpy as jnp
 import jax.random as jr
 from reflex import solve
+from lrax.common.samplers import ZeroOrderSampler
 
-def model(ts, y0, us, dt):
-    return y0 + jnp.cumsum(us, axis=0) * dt
+class VectorField(eqx.Module):
+    mlp: eqx.nn.MLP
+
+    def __init__(self, state_dim, control_dim, key):
+        in_size = state_dim + control_dim
+        self.mlp = eqx.nn.MLP(in_size, state_dim, width_size=32, depth=2, key=key)
+
+    def __call__(self, t, y, sampler):
+        return self.mlp(jnp.concatenate([y, sampler.evaluate(t)]))
+
+class Model(eqx.Module):
+    """A basic neural ODE, demonstrating learning-based control."""
+
+    vf: VectorField
+
+    def __init__(self, state_dim, control_dim, key):
+        self.vf = VectorField(state_dim, control_dim, key)
+
+    def __call__(self, ts, y0, us, dt):
+        sol = diffrax.diffeqsolve(
+            diffrax.ODETerm(self.vf),
+            diffrax.Euler(),
+            t0=0.0,
+            t1=ts[-1],
+            dt0=dt,
+            y0=y0,
+            saveat=diffrax.SaveAt(ts=ts),
+            args=ZeroOrderSampler(ts, us),
+        )
+        return sol.ys
 
 def cost_fn(t, y, u, args):
     return jnp.sum(y**2) + jnp.sum(u**2)
 
 min_us, max_us = -jnp.ones(2), jnp.ones(2)
 cov = jnp.eye(2) * 0.1
+model = Model(state_dim=2, control_dim=2, key=jr.key(0))
 
 solution = solve(
     model, 0.0, jnp.zeros(2), min_us, max_us, cov, cost_fn,
-    horizon=5, num_samples=20, key=jr.key(0),
+    horizon=5, num_samples=20, key=jr.key(1),
 )
 ```
 
