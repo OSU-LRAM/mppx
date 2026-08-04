@@ -1,6 +1,6 @@
-# stoix
+# stox
 
-Stocahastic Trajectory Optimization in JAX (stoix) implements Model Predictive
+Stochastic Trajectory Optimization in JAX (stox) implements Model Predictive
 Path Integral (MPPI) control using JAX and Equinox. The main features of stix
 include:
 
@@ -12,17 +12,17 @@ include:
 
 ## Installation
 
-stoix can be installed using pip or uv,
+stox can be installed using pip or uv,
 
 ```bash
 # pip installation
-pip install git+https://github.com/OSU-LRAM/stoix.git
+pip install git+https://github.com/OSU-LRAM/stox.git
 
 # uv installation
-uv pip install git+https://github.com/OSU-LRAM/stoix.git
+uv pip install git+https://github.com/OSU-LRAM/stox.git
 
 # or add to your uv project using
-uv add git+ssh://git@github.com/OSU-LRAM/stoix.git
+uv add git+ssh://git@github.com/OSU-LRAM/stox.git
 ```
 
 ## Usage
@@ -36,7 +36,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-from stoix import solve
+from stox import solve
 from lrax.common.samplers import ZeroOrderSampler
 
 class VectorField(eqx.Module):
@@ -97,4 +97,4 @@ pp. 1603-1622, 2018.
 
 ## License
 
-stoix is released under the MIT license.
+stox is released under the MIT license.
