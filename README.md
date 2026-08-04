@@ -1,4 +1,4 @@
-# Stochastic Trajectory Optimization in JAX (stix)
+# stix: Stochastic Trajectory Optimization in JAX
 
 stix implements Model Predictive Path Integral (MPPI) control using JAX and
 Equinox. The main features of stix include:
