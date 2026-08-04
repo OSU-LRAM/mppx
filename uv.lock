@@ -222,7 +222,7 @@ wheels = [
 ]
 
 [[package]]
-name = "stox"
+name = "mppx"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

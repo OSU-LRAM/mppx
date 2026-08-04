@@ -1,8 +1,7 @@
-# stox
+# mppx
 
-Stochastic Trajectory Optimization in JAX (stox) implements Model Predictive
-Path Integral (MPPI) control using JAX and Equinox. The main features of stix
-include:
+mppx implements Model Predictive Path Integral (MPPI) control using JAX and
+Equinox. The main features of mppx include:
 
 - MPPI control via `solve`, for deterministic dynamics models
 - `batch_solve`, for stochastic or ensemble dynamics models
@@ -12,17 +11,17 @@ include:
 
 ## Installation
 
-stox can be installed using pip or uv,
+mppx can be installed using pip or uv,
 
 ```bash
 # pip installation
-pip install git+https://github.com/OSU-LRAM/stox.git
+pip install git+https://github.com/OSU-LRAM/mppx.git
 
 # uv installation
-uv pip install git+https://github.com/OSU-LRAM/stox.git
+uv pip install git+https://github.com/OSU-LRAM/mppx.git
 
 # or add to your uv project using
-uv add git+ssh://git@github.com/OSU-LRAM/stox.git
+uv add git+ssh://git@github.com/OSU-LRAM/mppx.git
 ```
 
 ## Usage
@@ -36,7 +35,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-from stox import solve
+from mppx import solve
 from lrax.common.samplers import ZeroOrderSampler
 
 class VectorField(eqx.Module):
@@ -97,4 +96,4 @@ pp. 1603-1622, 2018.
 
 ## License
 
-stox is released under the MIT license.
+mppx is released under the MIT license.

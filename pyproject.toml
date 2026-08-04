@@ -3,7 +3,7 @@ requires = ["flit_core >=3.8.0,<4"]
 build-backend = "flit_core.buildapi"
 
 [project]
-name = "stox"
+name = "mppx"
 version = "0.1.0"
 description = "MPPI implementation written using JAX and Equinox."
 authors = [{ name = 'Evan Palmer', email = 'evanp922@gmail.com' }]
