@@ -222,7 +222,7 @@ wheels = [
 ]
 
 [[package]]
-name = "reflex"
+name = "stix"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

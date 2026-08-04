@@ -206,7 +206,7 @@ def solve(
     --------
     >>> import jax.numpy as jnp
     >>> import jax.random as jr
-    >>> from reflex import solve
+    >>> from stix import solve
     >>>
     >>> def model(ts, y0, us, dt):
     ...     return y0 + jnp.cumsum(us, axis=0) * dt
@@ -345,7 +345,7 @@ def batch_solve(
     >>> import jax
     >>> import jax.numpy as jnp
     >>> import jax.random as jr
-    >>> from reflex import batch_solve
+    >>> from stix import batch_solve
     >>>
     >>> def sde_model(key, ts, y0, us, num_subsamples, dt):
     ...     def rollout(k):

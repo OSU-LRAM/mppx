@@ -1,7 +1,7 @@
-# reflex
+# Stochastic Trajectory Optimization in JAX (stix)
 
-reflex implements Model Predictive Path Integral (MPPI) control using
-JAX and Equinox. The main features of reflex include:
+stix implements Model Predictive Path Integral (MPPI) control using JAX and
+Equinox. The main features of stix include:
 
 - MPPI control via `solve`, for deterministic dynamics models
 - `batch_solve`, for stochastic or ensemble dynamics models
@@ -11,17 +11,17 @@ JAX and Equinox. The main features of reflex include:
 
 ## Installation
 
-reflex can be installed using pip or uv,
+stix can be installed using pip or uv,
 
 ```bash
 # pip installation
-pip install git+https://github.com/OSU-LRAM/reflex.git
+pip install git+https://github.com/OSU-LRAM/stix.git
 
 # uv installation
-uv pip install git+https://github.com/OSU-LRAM/reflex.git
+uv pip install git+https://github.com/OSU-LRAM/stix.git
 
 # or add to your uv project using
-uv add git+ssh://git@github.com/OSU-LRAM/reflex.git
+uv add git+ssh://git@github.com/OSU-LRAM/stix.git
 ```
 
 ## Usage
@@ -35,7 +35,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-from reflex import solve
+from stix import solve
 from lrax.common.samplers import ZeroOrderSampler
 
 class VectorField(eqx.Module):
@@ -48,7 +48,7 @@ class VectorField(eqx.Module):
     def __call__(self, t, y, sampler):
         return self.mlp(jnp.concatenate([y, sampler.evaluate(t)]))
 
-class Model(eqx.Module):
+class NeuralODE(eqx.Module):
     """A basic neural ODE, demonstrating learning-based control."""
 
     vf: VectorField
@@ -74,7 +74,7 @@ def cost_fn(t, y, u, args):
 
 min_us, max_us = -jnp.ones(2), jnp.ones(2)
 cov = jnp.eye(2) * 0.1
-model = Model(state_dim=2, control_dim=2, key=jr.key(0))
+model = NeuralODE(state_dim=2, control_dim=2, key=jr.key(0))
 
 solution = solve(
     model, 0.0, jnp.zeros(2), min_us, max_us, cov, cost_fn,
@@ -96,4 +96,4 @@ pp. 1603-1622, 2018.
 
 ## License
 
-reflex is released under the MIT license.
+stix is released under the MIT license.
