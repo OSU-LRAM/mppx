@@ -18,7 +18,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+from . import filters
 from ._solution import Solution
 from ._solver import batch_solve, solve
 
-__all__ = ["Solution", "batch_solve", "solve"]
+__all__ = ["Solution", "batch_solve", "filters", "solve"]
