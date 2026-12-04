@@ -32,7 +32,9 @@ class Solution(eqx.Module):
     - `us`: The updated control sequence, shifted by one step to warm-start the next
       solve.
     - `y0`: The predicted state reached by applying `u0`.
-    - `ys`: The state trajectory produced by rolling out `us` from the initial state.
+    - `ys`: The state trajectory produced by rolling out the updated control sequence,
+      before it's shifted, from the initial state; for `batch_solve`, the `mean_fn` of
+      its rollouts.
     - `rollouts`: The state trajectories of the sampled control sequences, used to
       compute `costs`.
     - `costs`: The cost of each sampled control sequence.

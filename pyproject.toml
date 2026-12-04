@@ -4,11 +4,9 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name = "mppx"
-version = "0.1.0"
+version = "0.2.0"
 description = "MPPI implementation written using JAX and Equinox."
 authors = [{ name = 'Evan Palmer', email = 'evanp922@gmail.com' }]
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [
-    "diffrax>=0.7.2",
-]
+dependencies = ["diffrax>=0.7.2"]

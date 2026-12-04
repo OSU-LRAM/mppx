@@ -56,7 +56,7 @@ def savgol(x: Array, window_size: int, poly_order: int):
     --------
     >>> import jax.numpy as jnp
     >>> import jax.random as jr
-    >>> from stix.filters import savgol
+    >>> from mppx.filters import savgol
     >>> x = jnp.linspace(0.0, 1.0, 50) ** 2 + jr.normal(jr.key(0), (50,)) * 0.01
     >>> smoothed = savgol(x, window_size=7, poly_order=2)
     >>> smoothed.shape
