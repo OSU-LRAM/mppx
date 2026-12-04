@@ -99,7 +99,7 @@ def _rollout_cost(
     axes = (0, 0, 0, None)
     stage_costs = jax.vmap(cost_fn, in_axes=axes)(ts[:-1], y[:-1], u[:-1], args)
     terminal_cost = terminal_cost_fn(ts[-1], y[-1], u[-1], args)
-    return jnp.sum(stage_costs) + terminal_cost
+    return jnp.sum(stage_costs, axis=0) + terminal_cost
 
 
 def _update(
@@ -127,11 +127,12 @@ def _update(
     if smoothing_fn is not None:
         u_next = smoothing_fn(u_next)
 
+    u_opt = u_next
     u0 = u_next[0]
     u_next = jnp.roll(u_next, -1, axis=0)
     u_next = u_next.at[-1].set(u_next[-2])  # keep last element unchanged
 
-    return u0, u_next, temp
+    return u0, u_opt, u_next, temp
 
 
 @eqx.filter_jit
@@ -244,7 +245,7 @@ def solve(
     cost_fn_ = lambda y, u: _rollout_cost(y, u, ts, cost_fn, terminal_cost_fn, args)
     costs = jax.vmap(cost_fn_)(ys, vs)
 
-    u0, u_next, temp = _update(
+    u0, u_opt, u_next, temp = _update(
         us,
         clip_noise,
         costs,
@@ -258,7 +259,7 @@ def solve(
         smoothing_fn,
     )
 
-    preds = model(ts, y0, u_next, step_size)
+    preds = model(ts, y0, u_opt, step_size)
     y0 = preds[1]
 
     return Solution(ts, u0, u_next, y0, preds, ys, costs, temp)
@@ -280,6 +281,8 @@ def batch_solve(
     num_samples: int = 1000,
     num_subsamples: int = 10,
     terminal_cost_fn: Callable | None = None,
+    reduce_fn: Callable | None = None,
+    mean_fn: Callable | None = None,
     smoothing_fn: Callable | None = None,
     autotune_temp: bool = False,
     min_temp: ScalarLike = 0.01,
@@ -290,15 +293,8 @@ def batch_solve(
     *,
     key: PRNGKeyArray,
 ):
-    """Run one MPPI solve step, averaging cost over multiple stochastic rollouts.
-
-    Like `solve`, but `model` produces `num_subsamples` independent rollouts for each
-    sampled control sequence, rather than a single one. Costs are averaged over those
-    rollouts before reweighting, so the resulting control sequence accounts for the
-    expected cost across them rather than a single realization. `model` is arbitrary in
-    how it produces these rollouts — for example, it could integrate an SDE with
-    `num_subsamples` different noise realizations, or evaluate an ensemble of
-    `num_subsamples` distinct models.
+    """Run one MPPI solve step, scoring each control sample over multiple stochastic
+    rollouts.
 
     Parameters
     ----------
@@ -311,7 +307,8 @@ def batch_solve(
     - `min_us`: Elementwise lower bound on the controls.
     - `max_us`: Elementwise upper bound on the controls.
     - `cov`: Covariance of the control-sampling noise, shape `(action_dim, action_dim)`.
-    - `cost_fn`: Stage cost, called as `cost_fn(t, y, u, args)` and returning a scalar.
+    - `cost_fn`: Stage cost, called as `cost_fn(t, y, u, args)` and returning a scalar
+      or an array of cost components.
     - `warm_start`: Control sequence to sample around; if `None`, controls are sampled
       from a zero-mean Gaussian.
     - `temp`: Temperature used to weight sampled rollouts by cost; used as the initial
@@ -319,10 +316,15 @@ def batch_solve(
     - `step_size`: Integration step size passed to `model`.
     - `horizon`: Number of steps in the planning horizon.
     - `num_samples`: Number of control sequences sampled per solve.
-    - `num_subsamples`: Number of independent rollouts `model` produces and averages
-      per control sample.
+    - `num_subsamples`: Number of rollouts `model` produces per control sample.
     - `terminal_cost_fn`: Cost evaluated on the final state and control; defaults to
       `cost_fn`.
+    - `reduce_fn`: Combines the total costs of a control sample's rollouts, with shape
+      `(num_subsamples, *cost_shape)`, into its scalar cost; defaults to their mean,
+      summed over the cost components.
+    - `mean_fn`: Combines the optimal control sequence's rollouts, with shape
+      `(num_subsamples, horizon, state_dim)`, into the returned trajectory; defaults to
+      the elementwise mean. States on a manifold need their own mean.
     - `smoothing_fn`: Optional filter applied to the updated control sequence before
       it's returned.
     - `autotune_temp`: If `True`, choose `temp` to hit `ess_ratio` instead of using the
@@ -338,7 +340,8 @@ def batch_solve(
     Returns
     -------
     - The solver solution. See `Solution` for a description of the included fields.
-      Note that, unlike `solve`, `rollouts` has an extra leading `num_subsamples` axis.
+      Note that, unlike `solve`, `rollouts` has an extra `num_subsamples` axis after the
+      leading `num_samples` axis.
 
     Examples
     --------
@@ -365,7 +368,7 @@ def batch_solve(
     >>> solution.rollouts.shape
     (20, 4, 5, 2)
     """
-    keys = jr.split(key, 3)
+    keys = jr.split(key)
     us, vs, clip_noise = _sample_controls(
         keys[0],
         warm_start,
@@ -385,10 +388,14 @@ def batch_solve(
         terminal_cost_fn = cost_fn
 
     ts = cast(Array, ts)
-    cost_fn_ = lambda y, u: _rollout_cost(y, u, ts, cost_fn, terminal_cost_fn, args)
-    costs = jnp.mean(jax.vmap(jax.vmap(cost_fn_, in_axes=(0, None)))(ys, vs), axis=1)
+    if reduce_fn is None:
+        reduce_fn = lambda totals: jnp.sum(jnp.mean(totals, axis=0))
 
-    u0, u_next, temp = _update(
+    cost_fn_ = lambda y, u: _rollout_cost(y, u, ts, cost_fn, terminal_cost_fn, args)
+    totals = jax.vmap(jax.vmap(cost_fn_, in_axes=(0, None)))(ys, vs)
+    costs = jax.vmap(reduce_fn)(totals)
+
+    u0, u_opt, u_next, temp = _update(
         us,
         clip_noise,
         costs,
@@ -402,7 +409,10 @@ def batch_solve(
         smoothing_fn,
     )
 
-    next_ys = model(keys[2], ts, y0, u_next, 1, step_size)[0]
+    if mean_fn is None:
+        mean_fn = lambda ys: jnp.mean(ys, axis=0)
+
+    next_ys = mean_fn(model(keys[1], ts, y0, u_opt, num_subsamples, step_size))
     y0 = next_ys[1]
 
     return Solution(ts, u0, u_next, y0, next_ys, ys, costs, temp)
